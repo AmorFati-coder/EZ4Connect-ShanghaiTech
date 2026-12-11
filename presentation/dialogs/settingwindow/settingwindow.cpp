@@ -129,22 +129,22 @@ SettingWindow::SettingWindow(QWidget *parent, QSettings *inputSettings, const QS
                 QFile::copy(settings->fileName(), filename);
             });
 
-    connect(ui->passwordVisibleCheckBox, &QCheckBox::checkStateChanged,
-        [&](Qt::CheckState state)
+    connect(ui->passwordVisibleCheckBox, &QCheckBox::toggled,
+        [&](bool visible)
         {
-            ui->passwordLineEdit->setEchoMode(state == Qt::Checked ? QLineEdit::Normal : QLineEdit::Password);
+            ui->passwordLineEdit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
         });
 
-    connect(ui->totpSecretVisibleCheckBox, &QCheckBox::checkStateChanged,
-        [&](Qt::CheckState state)
+    connect(ui->totpSecretVisibleCheckBox, &QCheckBox::toggled,
+        [&](bool visible)
         {
-            ui->totpSecretLineEdit->setEchoMode(state == Qt::Checked ? QLineEdit::Normal : QLineEdit::Password);
+            ui->totpSecretLineEdit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
         });
 
-    connect(ui->certPasswordVisibleCheckBox, &QCheckBox::checkStateChanged,
-        [&](Qt::CheckState state)
+    connect(ui->certPasswordVisibleCheckBox, &QCheckBox::toggled,
+        [&](bool visible)
         {
-            ui->certPasswordLineEdit->setEchoMode(state == Qt::Checked ? QLineEdit::Normal : QLineEdit::Password);
+            ui->certPasswordLineEdit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
         });
 
     connect(ui->certFileBrowseButton, &QPushButton::clicked,

@@ -182,3 +182,41 @@ function main(config, profileName) {
 ```
 
 额外注意，`tun`的`route-exclude-address`（默认为空）不应加入`10.0.0.0/8`网段，否则会导致流量不能正确经由 tun 转发到 EZ4Connect。
+
+## 上海科技大学 VPN：启动时用校园账号自动登录
+
+此功能仅适用于 `vpn.shanghaitech.edu.cn:443` 的统一身份认证（CAS），
+不会尝试本地账号或访客账号。如果认证页面要求验证码或二次验证，仍需手动完成。
+
+1. 用包含以下两项的本地文件保存账号密码；等号右边按原样读取，不需要加引号，也不会执行文件内容。不要将凭据文件提交到 Git；在 Linux 上建议设为仅本人可读写（`chmod 600`）。
+
+   ```dotenv
+   ATRUST_USERNAME=你的校园账号
+   ATRUST_PASSWORD=你的校园密码
+   ```
+
+2. 在 EZ4Connect 配置中选用 aTrust / CAS，登录域填 `Shanghaitech.edu.cn`。
+   在对应的 INI 配置中设置 `Credential/ShanghaiTechCasCredentialsFile` 为该文件的绝对路径或相对于 INI 文件的路径；
+   `Common/ConnectAfterStart=true` 会在打开程序时发起连接。
+
+   ```ini
+   [Common]
+   ConnectAfterStart=true
+
+   [Credential]
+   ShanghaiTechCasCredentialsFile=/path/to/private/env
+
+   [ZJUConnect]
+   Protocol=atrust
+   ServerAddress=vpn.shanghaitech.edu.cn
+   ServerPort=443
+   AuthType=cas
+   LoginDomain=Shanghaitech.edu.cn
+   ```
+
+   建议先用应用的配置向导生成完整配置，再合并这些字段。也可以通过 `--config-path` 指定独立配置。
+   删除 `ShanghaiTechCasCredentialsFile` 即可恢复手动登录。
+
+Windows 便携用法：如果 `EZ4Connect.exe` 旁存在 `ShanghaiTech.ini`，双击程序会使用此配置。
+可以在其中设置 `ShanghaiTechCasCredentialsFile=env`，然后自行将 `env` 放到同一目录；
+凭据文件不要随程序分享。

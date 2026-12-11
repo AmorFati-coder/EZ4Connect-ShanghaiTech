@@ -27,7 +27,7 @@ QString normalizedSuffix(const QString &version, qsizetype suffixIndex)
     QString suffix = version.mid(suffixIndex);
     while (!suffix.isEmpty() && QStringLiteral("-+_.").contains(suffix.front()))
     {
-        suffix.removeFirst();
+        suffix.remove(0, 1);
     }
     return suffix;
 }

@@ -2,11 +2,15 @@
 #include "ui_ssologinwebview.h"
 
 #include <QDialogButtonBox>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLineEdit>
 #include <QToolButton>
 #include <QWebEngineHistory>
 #include <QWebEngineView>
 #include <QWebEnginePage>
+#include <QWebEngineScript>
 #include <QtWebEngineCore>
 #include <QUrl>
 
@@ -51,6 +55,13 @@ void SsoLoginWebView::setupConnections()
     {
         ui->addressLineEdit->setText(url.toString());
     });
+    connect(ui->webEngineView, &QWebEngineView::loadFinished, this, [this](bool ok)
+    {
+        if (ok)
+        {
+            tryShanghaiTechAutoLogin(ui->webEngineView->url());
+        }
+    });
 
     connect(ui->webEngineView->page(), &QWebEnginePage::navigationRequested, this,
             [&](QWebEngineNavigationRequest &request) {
@@ -82,6 +93,38 @@ void SsoLoginWebView::setInitialUrl(const QUrl &url)
 void SsoLoginWebView::setCallbackServerUrl(const QUrl &url)
 {
     callbackServerUrl = url;
+}
+
+void SsoLoginWebView::setShanghaiTechCredentials(const QString &username, const QString &password)
+{
+    shanghaiTechUsername = username;
+    shanghaiTechPassword = password;
+}
+
+void SsoLoginWebView::tryShanghaiTechAutoLogin(const QUrl &url)
+{
+    if (shanghaiTechUsername.isEmpty() || shanghaiTechPassword.isEmpty()
+        || url.scheme() != QStringLiteral("https")
+        || url.host() != QStringLiteral("ids.shanghaitech.edu.cn")
+        || url.port(443) != 443
+        || !url.userInfo().isEmpty()
+        || url.path() != QStringLiteral("/authserver/login"))
+    {
+        return;
+    }
+
+    QFile scriptFile(QStringLiteral(":/resource/shanghaitech-cas-autologin.js"));
+    if (!scriptFile.open(QIODevice::ReadOnly))
+    {
+        return;
+    }
+    const auto credentials = QJsonDocument(QJsonArray{shanghaiTechUsername, shanghaiTechPassword})
+        .toJson(QJsonDocument::Compact);
+    shanghaiTechUsername.clear();
+    shanghaiTechPassword.clear(); // Never retry automatically in this dialog.
+    const QString script = QStringLiteral("(%1)(%2);")
+        .arg(QString::fromUtf8(scriptFile.readAll()), QString::fromUtf8(credentials));
+    ui->webEngineView->page()->runJavaScript(script, QWebEngineScript::ApplicationWorld);
 }
 
 bool SsoLoginWebView::isCallbackUrl(const QUrl &url) const

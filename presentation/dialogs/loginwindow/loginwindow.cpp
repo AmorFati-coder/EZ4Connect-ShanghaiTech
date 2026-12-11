@@ -28,10 +28,10 @@ LoginWindow::LoginWindow(QWidget *parent)
 		}
 	);
 
-	connect(ui->passwordVisibleCheckBox, &QCheckBox::checkStateChanged,
-		[&](Qt::CheckState state)
+	connect(ui->passwordVisibleCheckBox, &QCheckBox::toggled,
+		[&](bool visible)
 		{
-			ui->passwordLineEdit->setEchoMode(state == Qt::Checked ? QLineEdit::Normal : QLineEdit::Password);
+			ui->passwordLineEdit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
 		}
 	);
 }

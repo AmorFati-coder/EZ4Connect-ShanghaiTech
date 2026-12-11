@@ -4,6 +4,7 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -12,6 +13,7 @@
 #include <QActionGroup>
 #include <QInputDialog>
 #include <QMargins>
+#include <QPalette>
 #include <QStyle>
 #include <QStyleHints>
 #include <QTimer>
@@ -58,8 +60,19 @@ MainWindow::MainWindow(
     applicationLogger(logger),
     applicationLogFile(logFile)
 {
-    const QString overrideConfigPath =
+    QString overrideConfigPath =
         CommandLineOptions::value(QCoreApplication::arguments(), "--config-path");
+#if defined(Q_OS_WIN)
+    if (overrideConfigPath.isEmpty())
+    {
+        const QString portableConfig = QDir(QCoreApplication::applicationDirPath())
+            .filePath(QStringLiteral("ShanghaiTech.ini"));
+        if (QFileInfo(portableConfig).isFile())
+        {
+            overrideConfigPath = portableConfig;
+        }
+    }
+#endif
     coordinator = new MainWindowCoordinator(this, overrideConfigPath, this);
     profileService = coordinator->profiles();
     currentProfileId = profileService->currentProfileId();
@@ -77,10 +90,14 @@ MainWindow::MainWindow(
     ui->logPlainTextEdit->setFont(
         QFontDatabase::systemFont(QFontDatabase::FixedFont)
     );
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     QStyleHints *styleHints = QGuiApplication::styleHints();
-    applyColorScheme(styleHints->colorScheme());
-    connect(styleHints, &QStyleHints::colorSchemeChanged,
-            this, &MainWindow::applyColorScheme);
+    applyColorScheme(styleHints->colorScheme() == Qt::ColorScheme::Dark);
+    connect(styleHints, &QStyleHints::colorSchemeChanged, this,
+            [this](Qt::ColorScheme scheme) { applyColorScheme(scheme == Qt::ColorScheme::Dark); });
+#else
+    applyColorScheme(QGuiApplication::palette().color(QPalette::Window).lightness() < 128);
+#endif
     authenticationDialogs = coordinator->authenticationDialogs();
     connectionSession = coordinator->connection();
     systemProxySession = coordinator->systemProxy();
@@ -431,9 +448,9 @@ void MainWindow::resetZjuConnectUi()
     updateProfileSummary();
 }
 
-void MainWindow::applyColorScheme(Qt::ColorScheme scheme)
+void MainWindow::applyColorScheme(bool dark)
 {
-    const QString themePath = scheme == Qt::ColorScheme::Dark
+    const QString themePath = dark
         ? QStringLiteral(":/resource/mainwindow-dark.qss")
         : QStringLiteral(":/resource/mainwindow-light.qss");
 

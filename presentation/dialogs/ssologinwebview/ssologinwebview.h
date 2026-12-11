@@ -21,6 +21,7 @@ public:
 
     void setInitialUrl(const QUrl &url);
     void setCallbackServerUrl(const QUrl &url);
+    void setShanghaiTechCredentials(const QString &username, const QString &password);
     QUrl currentUrl() const;
 
 signals:
@@ -32,9 +33,12 @@ protected:
 private:
     void setupConnections();
     bool isCallbackUrl(const QUrl &url) const;
+    void tryShanghaiTechAutoLogin(const QUrl &url);
 
     Ui::SsoLoginWebView *ui;
     QUrl callbackServerUrl;
+    QString shanghaiTechUsername;
+    QString shanghaiTechPassword;
     bool loginCompletedEmitted = false;
 };
 

@@ -1,14 +1,19 @@
 #include "authdialogcoordinator.h"
 
+#include <QByteArray>
 #include <QCheckBox>
 #include <QDebug>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPair>
 #include <QSettings>
 #include <QUrlQuery>
 #include <QVBoxLayout>
@@ -18,6 +23,53 @@
 #include "presentation/dialogs/loginwindow/loginwindow.h"
 #include "presentation/dialogs/ssologinwebview/ssologinwebview.h"
 #include "presentation/dialogs/sudowindow/sudowindow.h"
+
+namespace
+{
+QPair<QString, QString> readShanghaiTechCredentials(const QString &path)
+{
+    constexpr qint64 maxBytes = 16 * 1024;
+    const QFileInfo info(path);
+    if (!info.isAbsolute() || !info.isFile() || info.size() > maxBytes)
+    {
+        return {};
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        return {};
+    }
+    const QByteArray contents = file.read(maxBytes + 1);
+    if (contents.size() > maxBytes || contents.contains('\0'))
+    {
+        return {};
+    }
+
+    // Read literal assignments only. In particular, do not source the file as a script.
+    QString username;
+    QString password;
+    for (const auto &line : QString::fromUtf8(contents).split('\n'))
+    {
+        const auto separator = line.indexOf('=');
+        if (separator < 0)
+        {
+            continue;
+        }
+        const auto key = line.left(separator).trimmed();
+        QString *value = key == QStringLiteral("ATRUST_USERNAME") ? &username
+            : key == QStringLiteral("ATRUST_PASSWORD") ? &password : nullptr;
+        if (value != nullptr)
+        {
+            if (!value->isNull() || separator == line.size() - 1)
+            {
+                return {};
+            }
+            *value = line.mid(separator + 1);
+        }
+    }
+    return {username, password};
+}
+}
 
 AuthDialogCoordinator::AuthDialogCoordinator(
     QWidget *parentWidget,
@@ -346,6 +398,20 @@ void AuthDialogCoordinator::requestSsoLogin()
     ssoLoginWebView = new SsoLoginWebView(parentWidget);
     ssoLoginWebView->setAttribute(Qt::WA_DeleteOnClose);
     ssoLoginWebView->setCallbackServerUrl(serverUrl);
+    const QString credentialsPath = settings->value("Credential/ShanghaiTechCasCredentialsFile").toString();
+    if (!credentialsPath.isEmpty()
+        && settings->value("ZJUConnect/Protocol").toString() == QStringLiteral("atrust")
+        && serverUrl.host() == QStringLiteral("vpn.shanghaitech.edu.cn")
+        && serverUrl.port(443) == 443
+        && settings->value("ZJUConnect/AuthType").toString() == QStringLiteral("cas")
+        && settings->value("ZJUConnect/LoginDomain").toString() == QStringLiteral("Shanghaitech.edu.cn"))
+    {
+        const QDir configDirectory(QFileInfo(settings->fileName()).absolutePath());
+        const auto [username, password] = readShanghaiTechCredentials(
+            configDirectory.absoluteFilePath(credentialsPath)
+        );
+        ssoLoginWebView->setShanghaiTechCredentials(username, password);
+    }
     ssoLoginWebView->setInitialUrl(QUrl::fromUserInput(ssoUrl));
     connect(ssoLoginWebView, &SsoLoginWebView::loginCompleted, this,
             [this](const QString &url)

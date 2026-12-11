@@ -53,7 +53,7 @@ private:
 
     void resetZjuConnectUi();
 
-    void applyColorScheme(Qt::ColorScheme scheme);
+    void applyColorScheme(bool dark);
 
     void updateConnectionState(ConnectionState state);
 

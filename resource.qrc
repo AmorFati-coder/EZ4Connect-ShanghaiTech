@@ -4,5 +4,6 @@
         <file>resource/mainwindow.qss</file>
         <file>resource/mainwindow-light.qss</file>
         <file>resource/mainwindow-dark.qss</file>
+        <file>resource/shanghaitech-cas-autologin.js</file>
     </qresource>
 </RCC>
