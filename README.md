@@ -1,5 +1,7 @@
 # EZ4Connect · 上海科技大学 VPN
 
+**开发说明：本仓库的上海科技大学 VPN 定制功能及 Windows 便携版由 OpenAI Codex 开发和打包。原版 EZ4Connect 由上游项目作者开发。**
+
 这是 [EZ4Connect](https://github.com/chenx-dust/EZ4Connect) 的独立定制构建，包含 Windows x64 便携配置。不是学校或上游官方发行版。
 
 从本仓库的 Releases 下载 `EZ4Connect-ShanghaiTech-windows-x64.zip` 并完整解压。将自己的 `env` 放在 `EZ4Connect.exe` 旁边，填写格式见随包的 `env.example`。启动时应用会尝试在学校 CAS 页面填入账号和密码；验证码及短信验证仍需手动完成。默认不会修改系统代理。
